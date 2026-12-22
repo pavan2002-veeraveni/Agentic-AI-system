@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from dataclasses import asdict
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -115,33 +116,38 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def local_request(self) -> bool:
+        if os.getenv("VERCEL"):
+            return True
         host = self.headers.get("Host", "").split(":")[0]
         return host in {"127.0.0.1", "localhost"}
 
     def do_GET(self) -> None:
+        path = self.path.split("?", 1)[0]
         if not self.local_request():
             self.reply(HTTPStatus.FORBIDDEN, b"{}")
-        elif self.path == "/":
+        elif path == "/":
             self.reply(200, (ROOT / "web" / "index.html").read_bytes(),
                        "text/html; charset=utf-8")
-        elif self.path == "/api/compare":
+        elif path == "/api/compare":
             self.reply(200, json.dumps(compare_request()).encode())
         else:
             self.reply(HTTPStatus.NOT_FOUND, b"{}")
 
     def do_POST(self) -> None:
+        path = self.path.split("?", 1)[0]
         routes = {"/api/run": run_request, "/api/audit": audit_request}
-        if not self.local_request() or self.headers.get("Content-Type") != "application/json":
+        ctype = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip()
+        if not self.local_request() or ctype != "application/json":
             self.reply(HTTPStatus.FORBIDDEN, b"{}")
             return
         try:
             length = int(self.headers.get("Content-Length", 0))
-            if not 0 < length <= MAX_BODY or self.path not in routes:
+            if not 0 < length <= MAX_BODY or path not in routes:
                 raise ValueError("bad request")
             body = json.loads(self.rfile.read(length))
             if not isinstance(body, dict):
                 raise ValueError("body must be an object")
-            self.reply(200, json.dumps(routes[self.path](body)).encode())
+            self.reply(200, json.dumps(routes[path](body)).encode())
         except (ValueError, TypeError, KeyError) as exc:
             self.reply(HTTPStatus.BAD_REQUEST, json.dumps({"error": str(exc)}).encode())
 
