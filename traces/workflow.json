@@ -1,0 +1,114 @@
+[
+  {
+    "step": 1,
+    "goal": "Reach the target tile.",
+    "thought": "Rule applied to last result: start",
+    "action": "move",
+    "args": {
+      "direction": "right"
+    },
+    "observation": "moved right to (1, 0)",
+    "observation_source": "environment",
+    "ok": true,
+    "state_changed": true,
+    "human_input": false
+  },
+  {
+    "step": 2,
+    "goal": "Reach the target tile.",
+    "thought": "Rule applied to last result: moved right to (1, 0)",
+    "action": "move",
+    "args": {
+      "direction": "right"
+    },
+    "observation": "moved right to (2, 0)",
+    "observation_source": "environment",
+    "ok": true,
+    "state_changed": true,
+    "human_input": false
+  },
+  {
+    "step": 3,
+    "goal": "Reach the target tile.",
+    "thought": "Rule applied to last result: moved right to (2, 0)",
+    "action": "move",
+    "args": {
+      "direction": "right"
+    },
+    "observation": "moved right to (3, 0)",
+    "observation_source": "environment",
+    "ok": true,
+    "state_changed": true,
+    "human_input": false
+  },
+  {
+    "step": 4,
+    "goal": "Reach the target tile.",
+    "thought": "Rule applied to last result: moved right to (3, 0)",
+    "action": "move",
+    "args": {
+      "direction": "right"
+    },
+    "observation": "moved right to (4, 0)",
+    "observation_source": "environment",
+    "ok": true,
+    "state_changed": true,
+    "human_input": false
+  },
+  {
+    "step": 5,
+    "goal": "Reach the target tile.",
+    "thought": "Rule applied to last result: moved right to (4, 0)",
+    "action": "move",
+    "args": {
+      "direction": "down"
+    },
+    "observation": "moved down to (4, 1)",
+    "observation_source": "environment",
+    "ok": true,
+    "state_changed": true,
+    "human_input": false
+  },
+  {
+    "step": 6,
+    "goal": "Reach the target tile.",
+    "thought": "Rule applied to last result: moved down to (4, 1)",
+    "action": "move",
+    "args": {
+      "direction": "down"
+    },
+    "observation": "moved down to (4, 2)",
+    "observation_source": "environment",
+    "ok": true,
+    "state_changed": true,
+    "human_input": false
+  },
+  {
+    "step": 7,
+    "goal": "Reach the target tile.",
+    "thought": "Rule applied to last result: moved down to (4, 2)",
+    "action": "move",
+    "args": {
+      "direction": "down"
+    },
+    "observation": "moved down to (4, 3)",
+    "observation_source": "environment",
+    "ok": true,
+    "state_changed": true,
+    "human_input": false
+  },
+  {
+    "step": 8,
+    "goal": "Reach the target tile.",
+    "thought": "Rule applied to last result: moved down to (4, 3)",
+    "action": "move",
+    "args": {
+      "direction": "down"
+    },
+    "observation": "moved down to (4, 4) | GOAL REACHED",
+    "observation_source": "environment",
+    "ok": true,
+    "state_changed": true,
+    "human_input": false
+  }
+]

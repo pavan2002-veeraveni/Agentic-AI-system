@@ -1,0 +1,17 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - run: pytest -q
+      - name: Audit passes for the agent
+        run: python audit.py traces/agent.json
+      - name: Audit fails for the chatbot
+        run: |
+          code=0; python audit.py traces/chatbot.json || code=$?
+          test "$code" -eq 1

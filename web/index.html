@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agentic audit</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink:#18222f; --mute:#5d6b7c; --line:#d8dee6; --bg:#f3f5f8; --card:#fff;
+          --accent:#2556d9; --pass:#137a4b; --fail:#b42335; --box:#a9691c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,sans-serif; color:var(--ink); background:var(--bg); }
+  header, main { max-width:1100px; margin:0 auto; padding:16px; }
+  h1 { font-size:22px; margin:8px 0 2px; } h2 { font-size:15px; margin:0 0 10px; }
+  p { margin:0; color:var(--mute); }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px;
+            padding:16px; margin-bottom:16px; min-width:0; }
+  .controls { display:flex; gap:12px; flex-wrap:wrap; align-items:end; }
+  label { display:flex; flex-direction:column; font-size:12px; color:var(--mute); gap:4px; }
+  select, input, button, textarea { font:inherit; padding:7px 10px; border-radius:7px;
+            border:1px solid var(--line); background:#fff; color:var(--ink); }
+  button { cursor:pointer; } button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .two { display:grid; grid-template-columns:minmax(0,340px) minmax(0,1fr); gap:16px; }
+  @media (max-width:760px) { .two { grid-template-columns:minmax(0,1fr); } }
+  #grid { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; }
+  .cell { aspect-ratio:1; border:1px solid var(--line); border-radius:7px; display:flex;
+          align-items:center; justify-content:center; font-weight:700; background:#fafbfc; }
+  .target { border:2px dashed var(--pass); color:var(--pass); }
+  .box { background:var(--box); color:#fff; }
+  .agent { background:var(--accent); color:#fff; }
+  .row { display:flex; gap:8px; align-items:center; margin-top:10px; }
+  .row input[type=range] { flex:1; padding:0; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; overflow-wrap:anywhere; }
+  th { font-size:12px; color:var(--mute); font-weight:600; }
+  .PASS { color:var(--pass); font-weight:700; } .FAIL { color:var(--fail); font-weight:700; }
+  .score { font-size:30px; font-weight:700; }
+  .scroll { max-height:360px; overflow:auto; }
+  tr.current { background:#e8eefc; }
+  #gate { display:none; border:2px solid var(--accent); }
+  textarea { width:100%; min-height:80px; font:12px ui-monospace,monospace; }
+  [role=alert] { color:var(--fail); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Agentic audit</h1>
+  <p>Run the gridworld agent, approve its moves, and score the trace against the five properties.
+     Decisions come from a deterministic search planner, not a language model.</p>
+</header>
+<main>
+  <section class="controls">
+    <label>Layout <select id="scenario"><option value="default">Default</option>
+      <option value="box_wall">Box wall (must push)</option><option value="random">Random (seeded)</option></select></label>
+    <label>Seed <input id="seed" type="number" value="3" min="0" max="9999" style="width:90px"></label>
+    <label>Autonomy <select id="mode"><option value="unattended">Unattended</option>
+      <option value="write_gated">Approve writes</option><option value="supervised">Approve every step</option></select></label>
+    <label>Fault <select id="fault"><option value="none">None</option>
+      <option value="transient">First two moves fail</option><option value="broken_right">Move right is broken</option></select></label>
+    <button class="primary" id="run">Run agent</button>
+    <p role="alert" id="error"></p>
+  </section>
+
+  <section id="gate">
+    <h2>Approval needed</h2>
+    <p id="ask"></p>
+    <div class="row"><button class="primary" id="yes">Approve</button><button id="no">Deny</button></div>
+  </section>
+
+  <div class="two">
+    <section>
+      <h2>Grid</h2>
+      <div id="grid"></div>
+      <div class="row"><button id="play">Replay</button>
+        <input id="slider" type="range" min="0" max="0" value="0" aria-label="Step"><span id="pos">0/0</span></div>
+      <p id="status" style="margin-top:8px">Press Run agent.</p>
+    </section>
+    <section>
+      <h2>Scorecard</h2>
+      <div class="score" id="score">–</div>
+      <table><tbody id="checks"></tbody></table>
+    </section>
+  </div>
+
+  <section>
+    <h2>Trace</h2>
+    <div class="scroll"><table><thead><tr><th>#</th><th>Thought</th><th>Action</th><th>Observation</th><th>Human</th></tr></thead>
+      <tbody id="trace"></tbody></table></div>
+    <div class="row"><button id="download">Download trace JSON</button></div>
+  </section>
+
+  <section>
+    <h2>Compare three systems (default layout)</h2>
+    <button id="compare">Compare</button>
+    <table><tbody id="systems"></tbody></table>
+  </section>
+
+  <section>
+    <h2>Audit another trace</h2>
+    <textarea id="paste" placeholder='Paste a trace, e.g. [{"step":1,"goal":"...","action":"look", ...}]' aria-label="Trace JSON"></textarea>
+    <div class="row"><button id="audit">Audit</button></div>
+    <table><tbody id="audited"></tbody></table>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let data = null, approvals = [], config = null, timer = null;
+
+function el(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+function row(cells) {
+  const tr = el("tr");
+  cells.forEach(c => tr.append(c instanceof Node ? c : el("td", c)));
+  return tr;
+}
+async function api(path, body) {
+  const res = await fetch(path, body && {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || res.status);
+  return json;
+}
+function checkRows(card) {
+  return [...card.checks, card.adaptivity].map(c => row([
+    c.name === "adaptivity" ? "adaptivity (bonus)" : c.name,
+    el("td", c.passed ? "PASS" : "FAIL", c.passed ? "PASS" : "FAIL"), c.reason]));
+}
+function draw(index) {
+  const frame = data ? data.frames[index] : {agent:[0,0], boxes:[], target:[4,4]};
+  const same = (a, x, y) => a[0] === x && a[1] === y;
+  const cells = [];
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
+    let text = "", cls = "cell";
+    if (same(frame.target, x, y)) { text = "T"; cls += " target"; }
+    if (frame.boxes.some(b => same(b, x, y))) { text = "B"; cls += " box"; }
+    if (same(frame.agent, x, y)) { text = "A"; cls = "cell agent"; }
+    cells.push(el("div", text, cls));
+  }
+  $("grid").replaceChildren(...cells);
+  if (!data) return;
+  $("slider").value = index;
+  $("pos").textContent = index + "/" + data.trace.length;
+  [...$("trace").children].forEach((tr, i) => tr.classList.toggle("current", i === index - 1));
+}
+function show() {
+  $("trace").replaceChildren(...data.trace.map(s => row([String(s.step), s.thought,
+    s.action + (s.args.direction ? " " + s.args.direction : ""), s.observation, s.human_input ? "yes" : "no"])));
+  $("slider").max = data.trace.length;
+  draw(data.trace.length);
+  const waiting = data.pending;
+  $("gate").style.display = waiting ? "block" : "none";
+  if (waiting) $("ask").textContent = "The agent wants to call " + waiting.action + " " + (waiting.args.direction || "") + ".";
+  $("status").textContent = waiting ? "Paused for your approval."
+    : (data.solved ? "Target reached" : "Stopped: " + data.stop.replaceAll("_", " ")) + " after " + data.trace.length + " steps.";
+  // A partial run is not scored: the autonomy ratio and other checks are not final yet.
+  $("score").textContent = waiting ? "Run in progress" : data.score + "/100";
+  $("checks").replaceChildren(...(waiting ? [] : checkRows(data)));
+}
+async function execute() {
+  clearInterval(timer);
+  $("error").textContent = "";
+  try { data = await api("/api/run", {...config, approvals}); show(); }
+  catch (e) { $("error").textContent = "Run failed: " + e.message; }
+}
+$("run").onclick = () => {
+  config = {scenario:$("scenario").value, seed:Number($("seed").value), mode:$("mode").value, fault:$("fault").value};
+  approvals = [];
+  execute();
+};
+$("yes").onclick = () => { $("gate").style.display = "none"; approvals.push(true); execute(); };
+$("no").onclick = () => { $("gate").style.display = "none"; approvals.push(false); execute(); };
+$("slider").oninput = e => { clearInterval(timer); draw(Number(e.target.value)); };
+$("play").onclick = () => {
+  if (!data) return;
+  clearInterval(timer);
+  let i = 0; draw(0);
+  timer = setInterval(() => { if (i >= data.trace.length) return clearInterval(timer); draw(++i); }, 450);
+};
+$("download").onclick = () => {
+  if (!data) return;
+  const a = el("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data.trace, null, 2)], {type:"application/json"}));
+  a.download = "trace.json"; a.click(); URL.revokeObjectURL(a.href);
+};
+$("compare").onclick = async () => {
+  const list = await api("/api/compare");
+  $("systems").replaceChildren(row(["System", "Score", "Failed checks"].map(t => el("th", t))),
+    ...list.map(s => row([s.name, s.score + "/100", s.checks.filter(c => !c.passed).map(c => c.name).join(", ") || "none"])));
+};
+$("audit").onclick = async () => {
+  try {
+    const card = await api("/api/audit", {trace: JSON.parse($("paste").value)});
+    $("audited").replaceChildren(row(["Score", card.score + "/100", ""]), ...checkRows(card));
+  } catch (e) { $("audited").replaceChildren(row([el("td", "Cannot audit: " + e.message, "FAIL")])); }
+};
+draw(0);
+</script>
+</body>
+</html>

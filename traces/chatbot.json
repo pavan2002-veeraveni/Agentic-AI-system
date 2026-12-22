@@ -1,0 +1,26 @@
+[
+  {
+    "step": 1,
+    "goal": "Reach the target tile.",
+    "thought": "Answer from the prompt.",
+    "action": "respond",
+    "args": {},
+    "observation": "Try moving right four times, then down four times.",
+    "observation_source": "model",
+    "ok": true,
+    "state_changed": false,
+    "human_input": true
+  },
+  {
+    "step": 2,
+    "goal": "Reach the target tile.",
+    "thought": "Answer from the prompt.",
+    "action": "respond",
+    "args": {},
+    "observation": "If something is in the way, go around it.",
+    "observation_source": "model",
+    "ok": true,
+    "state_changed": false,
+    "human_input": true
+  }
+]

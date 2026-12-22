@@ -1,0 +1,47 @@
+[
+  {
+    "setting": "supervised",
+    "runs": 1,
+    "solved": 1,
+    "steps": 11,
+    "confirmations": 11,
+    "wall_ms": 23307.83,
+    "tokens": 0,
+    "cost_usd": 0.0,
+    "human_seconds": 23.3,
+    "errors": 2,
+    "blocked_writes": 0,
+    "incidents": 2,
+    "recoveries": 1
+  },
+  {
+    "setting": "write_gated",
+    "runs": 1,
+    "solved": 0,
+    "steps": 14,
+    "confirmations": 13,
+    "wall_ms": 17967.46,
+    "tokens": 0,
+    "cost_usd": 0.0,
+    "human_seconds": 18.0,
+    "errors": 6,
+    "blocked_writes": 4,
+    "incidents": 2,
+    "recoveries": 2
+  },
+  {
+    "setting": "unattended",
+    "runs": 1,
+    "solved": 1,
+    "steps": 11,
+    "confirmations": 0,
+    "wall_ms": 4.65,
+    "tokens": 0,
+    "cost_usd": 0.0,
+    "human_seconds": 0.0,
+    "errors": 2,
+    "blocked_writes": 0,
+    "incidents": 2,
+    "recoveries": 1
+  }
+]
